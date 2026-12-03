@@ -158,6 +158,44 @@ See [edge_fleet_control_plane/deploy/DEPLOY.md](edge_fleet_control_plane/deploy/
 
 Agent install scripts live under `edge_fleet_control_plane/app/agent_package/`.
 
+### Open the device console on a Jetson
+
+After installing the device-specific bundle, open **http://127.0.0.1:8765**
+on the Jetson. The installer enables `icicle-edge-ui.service` at boot.
+Starting or restarting `icicle-edge-agent` also starts the dashboard if needed.
+It can serve local status and logs during enrollment or while the agent is stopped. The
+dashboard assets, including the IEMS portal theme, are packaged locally.
+The device runs the UI with Python 3.6 or later.
+
+On a Jetson with a user logged into the local desktop, starting the agent or
+successfully restarting an application from **Deployments → Restart** presents
+the dashboard. A newly opened window starts on **Overview**. The desktop user's systemd service reuses one browser window
+across restarts and opens it again after it has been closed. It uses Chromium,
+Chrome, or Firefox with a dedicated profile. On X11, `wmctrl` can also raise an
+ordinary browser window already showing the device console. A headless Jetson
+still serves the dashboard at the loopback URL.
+
+**Overview** shows the device identity, agent service, running IEMS apps, local
+camera count, Docker availability, and portal heartbeat. Use the navigation to
+open **Deployments**, **Cameras**, or **Logs**. The Logs action on a deployment
+opens that container's log. Stop and Restart submit commands to the control plane using
+the enrolled device identity. These controls require a reachable portal and a
+deployment targeting this device individually. Use the portal for group operations.
+Users with local loopback access to the Jetson can use the console and its controls.
+
+**Camera views** opens available cameras together. **Local inputs** appears when
+a camera app serves fresh frames through the Xavier's loopback preview interface
+on port 8766. Use **Raw** or **Processed** on each camera when the app supplies
+both views. The preview works with the portal offline. Use **Hide** or **Show**
+to control each camera independently.
+
+For a headless Jetson, run `ssh -L 8765:127.0.0.1:8765 user@jetson` on your
+workstation and open the same address there. To preview the layout from a checkout,
+run `python3 edge_fleet_control_plane/app/agent_package/local_ui/server.py` from
+the repository root. A host without an enrolled agent shows an empty deployment list.
+
+See the [November 23–24 Xavier hardware test](docs/user-tests/2026-11-24-agent-local-ui.md).
+
 ---
 
 ## How to deploy a model to a device

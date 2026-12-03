@@ -49,6 +49,10 @@ def device_runtime_config(device: dict) -> Dict[str, Any]:
         "hardware_type": device.get("generation_hardware"),
         "heartbeat": {"interval_seconds": settings.heartbeat_interval_seconds},
         "portal": {"base_url": settings.base_url_clean},
+        "camera_playback": {
+            "base_url": settings.media.hls_base_url,
+            "stream_path": settings.media.path_for(device["device_uid"]),
+        } if settings.media.mode == "mediamtx" else {},
         "mqtt": {
             "enabled": settings.mqtt.enabled,
             "host": settings.mqtt.host,
@@ -114,10 +118,15 @@ def build_installer(device_uid: str, owner: str) -> bytes:
             add(name, p.read_bytes(), 0o755 if name.endswith(".sh") else 0o644)
         for p in (AGENT_PACKAGE_DIR / "agent").glob("*.py"):
             add(f"agent/{p.name}", p.read_bytes())
-        add(
-            "systemd/icicle-edge-agent.service",
-            (AGENT_PACKAGE_DIR / "systemd" / "icicle-edge-agent.service").read_bytes(),
-        )
+        ui = AGENT_PACKAGE_DIR / "local_ui"
+        for name in ("server.py", "desktop.py"):
+            add(f"local_ui/{name}", (ui / name).read_bytes())
+        for p in sorted((ui / "static").iterdir()):
+            if p.is_file():
+                add(f"local_ui/static/{p.name}", p.read_bytes())
+        for unit in ("icicle-edge-agent.service", "icicle-edge-ui.service",
+                     "icicle-edge-show-ui.service", "icicle-edge-browser.service"):
+            add(f"systemd/{unit}", (AGENT_PACKAGE_DIR / "systemd" / unit).read_bytes())
         add(
             "x11/99-icicle-docker-xhost.sh",
             (AGENT_PACKAGE_DIR / "x11" / "99-icicle-docker-xhost.sh").read_bytes(),

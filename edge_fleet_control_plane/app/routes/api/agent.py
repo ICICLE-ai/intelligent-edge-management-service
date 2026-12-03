@@ -39,6 +39,23 @@ def heartbeat(request: Request, payload: dict):
         raise HTTPException(status_code=e.status_code, detail=str(e))
 
 
+@router.post("/devices/{device_uid}/deployments/{deployment_uid}/{action}", status_code=202)
+def local_deployment_action(request: Request, device_uid: str, deployment_uid: str, action: str):
+    """Submit a non-purging lifecycle command for this device's own deployment."""
+    try:
+        authenticate_device(request, device_uid)
+        if action not in {"stop", "restart"}:
+            raise HTTPException(404, "Unknown action")
+        dep = dep_repo.get_any(deployment_uid)
+        if not dep or dep["target_type"] != "DEVICE" or dep["target_uid"] != device_uid:
+            raise HTTPException(404, "No single-device deployment with this ID on this device")
+        operation = deployment_service.stop if action == "stop" else deployment_service.restart
+        operation(owner=dep["owner_tapis_username"], deployment_uid=deployment_uid)
+        return {"status": "submitted"}
+    except DomainError as e:
+        raise HTTPException(status_code=e.status_code, detail=str(e))
+
+
 @router.post("/ack")
 def ack(request: Request, payload: dict):
     """Agents call this when a command finishes — success or failure.

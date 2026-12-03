@@ -1,0 +1,9 @@
+[Unit]
+Description=Show the IEMS device console on the local desktop
+Wants=icicle-edge-ui.service
+After=icicle-edge-ui.service systemd-logind.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 -B /opt/icicle-edge/local_ui/desktop.py
+TimeoutStartSec=15

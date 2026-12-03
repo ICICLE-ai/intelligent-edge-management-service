@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Device console · IEMS</title>
+  <link rel="stylesheet" href="/portal.css"><link rel="stylesheet" href="/app.css">
+  <script defer src="/app.js"></script>
+</head>
+<body class="layout">
+  <aside class="sidebar">
+    <div class="sidebar__brand">
+      <span class="sidebar__brand-logo" aria-hidden="true">IE</span>
+      <div><div class="sidebar__brand-title">Intelligent Edge Management Service</div><div class="sidebar__brand-sub">Device console</div></div>
+    </div>
+    <nav class="sidebar__nav" aria-label="Device navigation">
+      <a class="nav-link is-active" href="#overview" aria-current="page">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>Overview
+      </a>
+      <a class="nav-link" href="#deployments">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5zM3 8v9l9 5 9-5V8M12 13v9"/></svg>Deployments
+      </a>
+      <a class="nav-link" href="#cameras">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="m16 10 5-3v10l-5-3"/></svg>Cameras
+      </a>
+      <a class="nav-link" href="#logs">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>Logs
+      </a>
+    </nav>
+  </aside>
+  <div class="main">
+    <header class="topbar">
+      <div class="topbar__title">Device console <span aria-hidden="true">/</span> <strong id="view-name">Overview</strong></div>
+      <div class="topbar__right"><small id="updated" role="status">Reading device…</small><button id="refresh" class="btn btn--outline btn--sm">Refresh status</button></div>
+    </header>
+    <main class="content">
+      <section id="view-overview" class="view" aria-labelledby="device">
+        <div class="card device-summary">
+          <header class="device-heading">
+            <h1 id="device" tabindex="-1">Device overview</h1>
+            <p id="identity"></p><p id="platform"></p>
+          </header>
+          <dl class="device-status" aria-label="Device health">
+            <div><dt>Agent service</dt><dd><span id="agent" class="badge badge--neutral">—</span><small id="version"></small></dd></div>
+            <div><dt>Docker Engine</dt><dd><span id="docker" class="badge badge--neutral">—</span></dd></div>
+            <div><dt>Portal heartbeat</dt><dd><span id="portal" class="badge badge--neutral">—</span><small id="beat"></small></dd></div>
+          </dl>
+        </div>
+        <div class="overview-resources">
+          <section class="card resource-card" aria-labelledby="apps-heading">
+            <header class="resource-head"><h2 id="apps-heading">Running apps</h2><span id="app-count" class="resource-count">—</span></header>
+            <ul id="running-apps" class="resource-list"></ul><p id="apps-empty" class="summary-empty">Reading deployments…</p>
+            <footer><a href="#deployments">View deployments <span aria-hidden="true">→</span></a><small id="apps-shown"></small></footer>
+          </section>
+          <section class="card resource-card" aria-labelledby="overview-cameras-heading">
+            <header class="resource-head"><h2 id="overview-cameras-heading">Available cameras</h2><span id="camera-count" class="resource-count">—</span></header>
+            <ul id="overview-cameras" class="resource-list"></ul><p id="overview-cameras-empty" class="summary-empty">Reading camera inputs…</p>
+            <footer><a href="#cameras">View cameras <span aria-hidden="true">→</span></a><small id="cameras-shown"></small></footer>
+          </section>
+        </div>
+      </section>
+      <section id="view-deployments" class="view" aria-labelledby="deployments-heading" hidden>
+        <header class="view-head"><h1 id="deployments-heading" tabindex="-1">Deployments</h1></header>
+        <p id="notice" role="status" hidden></p>
+        <div class="card scroll"><table class="table"><thead><tr><th>Application</th><th>Container</th><th>Portal / desired</th><th>Actions</th></tr></thead><tbody id="rows"></tbody></table></div>
+      </section>
+      <section id="view-cameras" class="view" aria-labelledby="cameras-heading" hidden>
+        <header class="view-head"><h1 id="cameras-heading" tabindex="-1">Camera views</h1></header>
+        <p id="camera-empty" class="card camera-empty">Waiting for a local camera input.</p>
+        <div class="camera-group" hidden><h2>Local inputs</h2><div id="local-cameras" class="camera-grid"></div></div>
+      </section>
+      <section id="view-logs" class="view" aria-labelledby="logs-heading" hidden>
+        <header class="view-head section-head"><h1 id="logs-heading" tabindex="-1">Logs</h1>
+          <div class="log-controls"><select id="source" class="select" aria-label="Log source"><option value="agent">Agent journal</option></select><button class="btn btn--outline" id="read">Refresh logs</button></div></header>
+        <pre id="output" tabindex="0" aria-label="Latest 100 log lines">Reading journal…</pre>
+      </section>
+    </main>
+  </div>
+</body>
+</html>
