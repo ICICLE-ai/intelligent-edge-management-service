@@ -98,6 +98,13 @@ with tempfile.TemporaryDirectory() as td:
         enrollment = json.loads(f.read())
         token = enrollment["enrollment_token"]
         assert "icicle-edge-agent/agent/main.py" in names
+        theme = tf.getmember("icicle-edge-agent/local_ui/static/portal.css")
+        assert theme.isfile() and tf.extractfile(theme).read() == (ROOT / "app/static/css/app.css").read_bytes()
+        for member in ("systemd/icicle-edge-ui.service", "systemd/icicle-edge-show-ui.service",
+                       "systemd/icicle-edge-browser.service", "local_ui/desktop.py", "local_ui/server.py",
+                       "local_ui/static/index.html", "local_ui/static/pico.min.css",
+                       "local_ui/static/app.js", "local_ui/static/app.css", "local_ui/static/PICO-LICENSE.txt"):
+            assert "icicle-edge-agent/" + member in names, member
 
 r = client.post("/api/agent/enroll", json={
     "enrollment_token": token,
@@ -358,6 +365,15 @@ assert r.status_code in (303, 307), r.text
 # --------------------------------------------------------------------------- #
 # Agent ACK back -> device-level row updated, deployment marked RUNNING       #
 # --------------------------------------------------------------------------- #
+local_deployments = f"/api/agent/devices/{d['device_uid']}/deployments"
+local_action = f"{local_deployments}/{dep['deployment_uid']}"
+group_dep = fetch_one("SELECT deployment_uid FROM deployments WHERE target_type='GROUP'")
+assert client.post(local_action + "/stop").status_code == 401
+assert client.post(f"{local_deployments}/{group_dep['deployment_uid']}/stop",
+                   headers=agent_headers).status_code == 404
+assert client.post(f"/api/agent/devices/other/deployments/{dep['deployment_uid']}/stop",
+                   headers=agent_headers).status_code == 403
+assert client.post(local_action + "/purge", headers=agent_headers).status_code == 404
 deploy_timings = {"agent_version": "edge-agent-v2.1.0", "queue_s": 0.001,
                   "artifact_cached": False, "resolve_s": 0.2}
 for phase, more in (("DOWNLOADING", {}), ("PULLING", {"download_s": 4.0}),
@@ -670,7 +686,8 @@ client.post("/api/agent/ack", json={
     "container_id": "abcd1234",
     "container_name": "unetpp_infer",
 }, headers=agent_headers)
-client.post(f"/deployments/{dep2['deployment_uid']}/stop", follow_redirects=False)
+assert client.post(f"{local_deployments}/{dep2['deployment_uid']}/stop",
+                   headers=agent_headers).status_code == 202
 execute(
     "UPDATE deployments SET status='STOPPING' WHERE deployment_uid=?",
     (dep2["deployment_uid"],),
@@ -694,6 +711,8 @@ r = client.post(f"/deployments/{dep2['deployment_uid']}/dismiss", follow_redirec
 assert r.status_code in (303, 307), r.text
 dep_dismissed = fetch_one("SELECT status FROM deployments WHERE deployment_uid=?", (dep2["deployment_uid"],))
 assert dep_dismissed and dep_dismissed["status"] == "STOPPED", dep_dismissed
+assert client.post(f"{local_deployments}/{dep2['deployment_uid']}/restart",
+                   headers=agent_headers).status_code == 202
 
 r = client.post(f"/deployments/{dep2['deployment_uid']}/cancel", follow_redirects=False)
 assert r.status_code in (303, 307), r.text

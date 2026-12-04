@@ -1,7 +1,7 @@
 [Unit]
 Description=ICICLE Edge Agent
-After=network-online.target docker.service
-Wants=network-online.target
+After=network-online.target docker.service icicle-edge-ui.service
+Wants=network-online.target icicle-edge-ui.service icicle-edge-show-ui.service
 
 [Service]
 Type=simple

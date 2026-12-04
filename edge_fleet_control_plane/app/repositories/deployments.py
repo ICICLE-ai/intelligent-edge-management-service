@@ -245,14 +245,17 @@ def summaries_for_device(device_uid: str) -> List[dict]:
     """Compact uid/status rows the agent uses to refuse a stale Deploy after Stop."""
     rows = fetch_all(
         """
-        SELECT dd.deployment_uid, dd.status
+        SELECT dd.deployment_uid, dd.status, d.target_type, d.target_uid
           FROM device_deployments dd
+          JOIN deployments d ON d.deployment_uid = dd.deployment_uid
          WHERE dd.device_uid = ?
          ORDER BY dd.created_at DESC
         """,
         (device_uid,),
     )
-    return [{"deployment_uid": r["deployment_uid"], "status": r["status"]} for r in rows]
+    return [{"deployment_uid": r["deployment_uid"], "status": r["status"],
+             "local_control": r["target_type"] == "DEVICE" and r["target_uid"] == device_uid}
+            for r in rows]
 
 
 def active_for_device(device_uid: str) -> List[dict]:

@@ -403,7 +403,18 @@ def heartbeat_loop(cfg: Dict[str, Any]) -> None:
                 "platform": detect_platform(),
                 "timestamp": time.time(),
             }
-            body = post_json_response(url, payload, api_key=api_key) or {}
+            response = post_json_response(url, payload, api_key=api_key)
+            body = response or {}
+            if response is not None:
+                # A UI snapshot is diagnostic only. A disk error must not delay commands.
+                try:
+                    save_json(STATE_DIR / "last_heartbeat.json", {
+                        "device_id": cfg["device_id"], "at": time.time(),
+                        "version": AGENT_VERSION, "platform": payload["platform"],
+                        "deployments": body.get("device_deployments") or [],
+                    })
+                except OSError as e:
+                    log("could not save heartbeat for local UI: %s" % e)
             _remember_portal_deployments(body.get("device_deployments") or [])
             for command in body.get("pending_commands") or []:
                 if isinstance(command, dict) and command.get("operation"):
@@ -889,6 +900,14 @@ def _deployment_desired_running(state: Optional[Dict[str, Any]]) -> bool:
     return _container_running_state(cname) is not None
 
 
+def _show_local_console() -> None:
+    try:
+        subprocess.run(["systemctl", "--no-block", "start", "icicle-edge-show-ui.service"],
+                       check=True, timeout=3)
+    except (OSError, subprocess.SubprocessError) as e:
+        log("could not request the local dashboard: %s" % e)
+
+
 def _run_container(payload: Dict[str, Any], dpath: Path, artifact_path: Path,
                    *, image: str, cname: str, confirm_s: float = 2.5) -> str:
     prepare_host_display_for_camera()
@@ -999,6 +1018,8 @@ def _start_container_from_payload(cfg: Dict[str, Any], payload: Dict[str, Any], 
                 pass
         save_json(dpath / "state.json", state_out)
         phase_end("total_s", origin_mono)
+        if operation == "restart_deployment":
+            _show_local_console()
         send_ack(cfg, request_id=request_id, deployment_uid=deployment_uid,
                  operation=operation, status="RUNNING",
                  container_id=container_id, container_name=cname, timings=timings,

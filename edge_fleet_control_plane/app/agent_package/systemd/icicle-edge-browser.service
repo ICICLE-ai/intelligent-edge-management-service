@@ -1,0 +1,8 @@
+[Unit]
+Description=IEMS device console browser window
+PartOf=graphical-session.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 -B /opt/icicle-edge/local_ui/desktop.py open
+ExecReload=/usr/bin/python3 -B /opt/icicle-edge/local_ui/desktop.py focus
